@@ -12,6 +12,10 @@ of registration order:
 - ``Wrap`` (the bare stage token) wraps the whole operation and calls ``next_fn`` itself.
 - ``Output`` transforms the result after execution.
 
+``InvokeModelProviderStage`` wraps attempts that reach model dispatch, inside
+all phases of ``InvokeModelStage``. It sees the context passed to the terminal
+and is skipped when an outer handler returns its own result.
+
 Example:
     ```python
     from strands import Agent
@@ -33,6 +37,7 @@ from .stages import (
     ExecuteToolResult,
     ExecuteToolStage,
     InvokeModelContext,
+    InvokeModelProviderStage,
     InvokeModelResult,
     InvokeModelStage,
     MiddlewareInterruptResult,
@@ -55,6 +60,7 @@ __all__ = [
     "ExecuteToolResult",
     "ExecuteToolStage",
     "InvokeModelContext",
+    "InvokeModelProviderStage",
     "InvokeModelResult",
     "InvokeModelStage",
     "MiddlewareHandler",

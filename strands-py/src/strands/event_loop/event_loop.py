@@ -27,7 +27,7 @@ from ..agent.invocation_context import (
 from ..experimental.checkpoint import Checkpoint, CheckpointPosition
 from ..hooks import AfterModelCallEvent, AfterToolsEvent, BeforeModelCallEvent, BeforeToolsEvent
 from ..interrupt import InterruptException, PendingToolExecution
-from ..middleware.stages import InvokeModelContext, InvokeModelStage
+from ..middleware.stages import InvokeModelContext, InvokeModelProviderStage, InvokeModelStage
 from ..models._model_proxy import ModelProxy, _count_request_tokens
 from ..telemetry.metrics import Trace, _total_prompt_tokens
 from ..telemetry.tracer import Tracer, get_tracer
@@ -957,7 +957,7 @@ def _make_invoke_model_terminal(
                 tracer.end_span_with_error(model_invoke_span, str(e), e)
                 raise
 
-    return terminal
+    return agent._middleware_registry.compose(InvokeModelProviderStage, terminal)
 
 
 async def _stop_for_interrupts(

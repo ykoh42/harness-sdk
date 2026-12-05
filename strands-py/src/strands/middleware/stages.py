@@ -124,6 +124,17 @@ Middleware registered for this stage can rate-limit, cache, or transform model i
 """
 
 
+InvokeModelProviderStage: MiddlewareStage[InvokeModelContext, InvokeModelResult, TypedEvent] = MiddlewareStage(
+    name="invokeModelProvider", result_type=InvokeModelResult, result_event=ModelStopReason
+)
+"""Stage for each call that reaches the model provider.
+
+This runs inside the entire InvokeModelStage chain, including its Output phase.
+It is skipped when InvokeModelStage short-circuits and invoked once per call to
+its terminal, including retries initiated by Wrap middleware.
+"""
+
+
 @dataclass
 class MiddlewareInterruptResult:
     """Value returned by a middleware ``interrupt()`` when the agent resumes.

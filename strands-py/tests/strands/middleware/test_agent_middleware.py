@@ -7,6 +7,7 @@ import pytest
 
 from strands import Agent, Plugin
 from strands.hooks import AfterModelCallEvent, BeforeModelCallEvent
+from strands.middleware import InvokeModelProviderStage
 from strands.middleware.stages import InvokeModelContext, InvokeModelResult, InvokeModelStage
 from strands.models._model_proxy import _latest_call_tools
 from strands.types._events import ModelStopReason, TextStreamEvent
@@ -98,6 +99,34 @@ def test_wrap_passthrough_does_not_alter_behavior(agent):
     agent.add_middleware(InvokeModelStage, passthrough)
     result = agent("test")
     assert result.message["content"][0]["text"] == "Hello!"
+
+
+@pytest.mark.parametrize("short_circuit", [False, True])
+def test_provider_stage_runs_inside_model_wrap(agent, short_circuit):
+    calls = []
+
+    async def observe(context, next_fn):
+        calls.append(context.messages[-1]["content"][0]["text"])
+        async for event in next_fn(context):
+            yield event
+
+    async def wrap(context, next_fn):
+        if short_circuit:
+            yield ModelStopReason(
+                stop_reason="end_turn",
+                message={"role": "assistant", "content": [{"text": "Cached reply"}]},
+                usage=Usage(inputTokens=0, outputTokens=0, totalTokens=0),
+                metrics=Metrics(latencyMs=0),
+            )
+            return
+        async for event in next_fn(context.replace(messages=[{"role": "user", "content": [{"text": "Rewritten"}]}])):
+            yield event
+
+    agent.add_middleware(InvokeModelProviderStage, observe)
+    agent.add_middleware(InvokeModelStage, wrap)
+    result = agent("Original")
+    assert calls == ([] if short_circuit else ["Rewritten"])
+    assert result.message["content"][0]["text"] == ("Cached reply" if short_circuit else "Hello!")
 
 
 def test_wrap_handler_receives_invoke_model_context(agent):
